@@ -133,9 +133,10 @@ export function Flashcards({
       const entry = queue[index];
       if (!entry) return;
       const fail = g === 0 || g === 1; // Encore ou Difficile → la carte revient (mode Anki)
-      /* la note SRS est enregistrée à la première passe ; pendant le rattrapage,
-         seul un nouvel échec est enregistré — la réussite finale ne compte pas */
-      if (!entry.relearn || fail) submit(entry.type, entry.id, g, "flashcard");
+      /* toute passe est enregistrée : réussir le rattrapage fait « graduer » la carte
+         (1 j minimum) au lieu de la laisser à 10 min — sinon elle revient à chaque
+         session même après une bonne réponse */
+      submit(entry.type, entry.id, g, "flashcard");
       if (!entry.relearn) setTally((t) => ({ ...t, [g]: t[g] + 1 }));
 
       if (fail) {
@@ -330,6 +331,7 @@ export function Flashcards({
   if (!entry) return null;
   const word = entry.type === "word" ? allWords.find((w) => w.id === entry.id) : undefined;
   const curKanji = entry.type === "kanji" ? allKanji.find((k) => k.id === entry.id) : undefined;
+  const isNew = !progressMap.get(progressKey(entry.type, entry.id));
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-10 pt-6">
@@ -358,6 +360,14 @@ export function Flashcards({
               {entry.type === "word" && word ? (
                 <>
                   <LevelBadge level={word.level} />
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                      isNew ? "bg-matcha/15 text-matcha" : "bg-secondary text-muted-foreground"
+                    )}
+                  >
+                    {isNew ? "Nouvelle carte" : "À revoir"}
+                  </span>
                   <p className="font-jp break-all text-center text-6xl font-semibold md:text-7xl">
                     {word.word}
                   </p>
@@ -366,6 +376,14 @@ export function Flashcards({
               ) : curKanji ? (
                 <>
                   <LevelBadge level={curKanji.level} />
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                      isNew ? "bg-matcha/15 text-matcha" : "bg-secondary text-muted-foreground"
+                    )}
+                  >
+                    {isNew ? "Nouvelle carte" : "À revoir"}
+                  </span>
                   <p className="font-jp text-center text-8xl font-semibold">{curKanji.character}</p>
                 </>
               ) : null}
